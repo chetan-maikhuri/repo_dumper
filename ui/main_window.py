@@ -14,13 +14,25 @@ from utils.recent_paths import RecentPathsStore
 
 logger = logging.getLogger(__name__)
 
+PALETTE = {
+    "background": "#0b1220",
+    "surface": "#111c2f",
+    "input": "#0b1628",
+    "border": "#25354c",
+    "text": "#e6edf7",
+    "muted": "#9aabc2",
+    "accent": "#38bdf8",
+    "accent_hover": "#0ea5e9",
+    "accent_text": "#062033",
+}
+
 
 class RepoDumperApp:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("Repo Dumper")
-        self.root.geometry("820x460")
-        self.root.minsize(820, 460)
+        self.root.geometry("900x600")
+        self.root.minsize(760, 480)
 
         self._messages = queue.Queue()
         self._cancel_event = None
@@ -67,53 +79,194 @@ class RepoDumperApp:
 
     def _configure_style(self) -> None:
         style = ttk.Style()
-        style.theme_use("default")
-
-        style.configure("Card.TFrame", background="#1e1e1e")
+        style.theme_use("clam" if "clam" in style.theme_names() else "default")
         style.configure(
-            "Title.TLabel",
-            background="#1e1e1e",
-            foreground="#ffffff",
-            font=("Segoe UI", 16, "bold"),
+            ".",
+            background=PALETTE["background"],
+            foreground=PALETTE["text"],
+            font=("Segoe UI", 10),
+        )
+        style.configure("App.TFrame", background=PALETTE["background"])
+        style.configure(
+            "Card.TFrame",
+            background=PALETTE["surface"],
+            bordercolor=PALETTE["border"],
+            relief="solid",
+            borderwidth=1,
         )
         style.configure(
-            "Text.TLabel",
-            background="#1e1e1e",
-            foreground="#cfcfcf",
+            "BrandMark.TLabel",
+            background=PALETTE["accent"],
+            foreground=PALETTE["accent_text"],
+            font=("Segoe UI", 14, "bold"),
+            padding=(13, 10),
+        )
+        style.configure(
+            "Eyebrow.TLabel",
+            background=PALETTE["background"],
+            foreground=PALETTE["accent"],
+            font=("Segoe UI", 9, "bold"),
+        )
+        style.configure(
+            "Title.TLabel",
+            background=PALETTE["background"],
+            foreground=PALETTE["text"],
+            font=("Segoe UI", 23, "bold"),
+        )
+        style.configure(
+            "Subtitle.TLabel",
+            background=PALETTE["background"],
+            foreground=PALETTE["muted"],
             font=("Segoe UI", 10),
         )
         style.configure(
+            "Section.TLabel",
+            background=PALETTE["surface"],
+            foreground=PALETTE["text"],
+            font=("Segoe UI", 12, "bold"),
+        )
+        style.configure(
+            "Field.TLabel",
+            background=PALETTE["surface"],
+            foreground=PALETTE["muted"],
+            font=("Segoe UI", 9, "bold"),
+        )
+        style.configure(
+            "Helper.TLabel",
+            background=PALETTE["surface"],
+            foreground=PALETTE["muted"],
+            font=("Segoe UI", 9),
+        )
+        style.configure(
+            "Status.TLabel",
+            background=PALETTE["surface"],
+            foreground=PALETTE["muted"],
+            font=("Segoe UI", 9),
+        )
+        style.configure(
+            "Privacy.TLabel",
+            background=PALETTE["surface"],
+            foreground=PALETTE["muted"],
+            font=("Segoe UI", 9),
+        )
+        style.configure(
+            "Path.TCombobox",
+            fieldbackground=PALETTE["input"],
+            background=PALETTE["input"],
+            foreground=PALETTE["text"],
+            arrowcolor=PALETTE["muted"],
+            bordercolor=PALETTE["border"],
+            lightcolor=PALETTE["border"],
+            darkcolor=PALETTE["border"],
+            insertcolor=PALETTE["text"],
+            padding=(9, 7),
+        )
+        style.map(
+            "Path.TCombobox",
+            fieldbackground=[
+                ("readonly", PALETTE["input"]),
+                ("disabled", PALETTE["surface"]),
+            ],
+            foreground=[("disabled", PALETTE["muted"])],
+            bordercolor=[("focus", PALETTE["accent"])],
+        )
+        style.configure(
             "Primary.TButton",
-            font=("Segoe UI", 11, "bold"),
-            padding=10,
+            background=PALETTE["accent"],
+            foreground=PALETTE["accent_text"],
+            borderwidth=0,
+            focuscolor=PALETTE["accent"],
+            font=("Segoe UI", 10, "bold"),
+            padding=(17, 11),
+        )
+        style.map(
+            "Primary.TButton",
+            background=[
+                ("disabled", PALETTE["border"]),
+                ("pressed", PALETTE["accent_hover"]),
+                ("active", PALETTE["accent_hover"]),
+            ],
+            foreground=[("disabled", PALETTE["muted"])],
+        )
+        style.configure(
+            "Secondary.TButton",
+            background=PALETTE["surface"],
+            foreground=PALETTE["text"],
+            bordercolor=PALETTE["border"],
+            focuscolor=PALETTE["accent"],
+            padding=(13, 9),
+        )
+        style.map(
+            "Secondary.TButton",
+            background=[
+                ("disabled", PALETTE["surface"]),
+                ("pressed", PALETTE["border"]),
+                ("active", PALETTE["border"]),
+            ],
+            foreground=[("disabled", PALETTE["muted"])],
+        )
+        style.configure(
+            "Horizontal.TProgressbar",
+            background=PALETTE["accent"],
+            troughcolor=PALETTE["input"],
+            bordercolor=PALETTE["input"],
+            lightcolor=PALETTE["accent"],
+            darkcolor=PALETTE["accent"],
+            thickness=8,
         )
 
     def _build_layout(self) -> None:
-        self.root.configure(bg="#121212")
-        container = ttk.Frame(self.root, style="Card.TFrame", padding=24)
+        self.root.configure(bg=PALETTE["background"])
+        container = ttk.Frame(
+            self.root,
+            style="App.TFrame",
+            padding=(30, 20),
+        )
         container.pack(fill="both", expand=True)
 
+        header = ttk.Frame(container, style="App.TFrame")
+        header.pack(fill="x", pady=(0, 18))
+        ttk.Label(header, text="RD", style="BrandMark.TLabel").pack(
+            side="left",
+            padx=(0, 16),
+        )
+        heading = ttk.Frame(header, style="App.TFrame")
+        heading.pack(side="left", fill="x", expand=True)
         ttk.Label(
-            container,
-            text="Git Repository Dumper",
+            heading,
+            text="REPOSITORY EXPORT",
+            style="Eyebrow.TLabel",
+        ).pack(anchor="w", pady=(0, 3))
+        ttk.Label(
+            heading,
+            text="Repo Dumper",
             style="Title.TLabel",
-        ).pack(anchor="w", pady=(0, 6))
+        ).pack(anchor="w")
         ttk.Label(
-            container,
-            text="Choose recent paths from the dropdowns or browse for new locations",
-            style="Text.TLabel",
-        ).pack(anchor="w", pady=(0, 20))
+            heading,
+            text="Export repository structure and text files to one readable snapshot.",
+            style="Subtitle.TLabel",
+        ).pack(anchor="w", pady=(3, 0))
 
         self._build_path_section(container)
         self._build_action_section(container)
-        self._build_status_bar(container)
 
     def _build_path_section(self, parent: ttk.Frame) -> None:
-        frame = ttk.Frame(parent, style="Card.TFrame")
-        frame.pack(fill="x", pady=10)
+        frame = ttk.Frame(parent, style="Card.TFrame", padding=(18, 14))
+        frame.pack(fill="x")
+        ttk.Label(
+            frame,
+            text="Choose locations",
+            style="Section.TLabel",
+        ).grid(row=0, column=0, columnspan=2, sticky="w")
+        ttk.Label(
+            frame,
+            text="Pick a recent path from a dropdown, type one, or browse.",
+            style="Helper.TLabel",
+        ).grid(row=1, column=0, columnspan=2, sticky="w", pady=(3, 10))
 
-        ttk.Label(frame, text="Repository Folder", style="Text.TLabel").grid(
-            row=0, column=0, sticky="w"
+        ttk.Label(frame, text="REPOSITORY FOLDER", style="Field.TLabel").grid(
+            row=2, column=0, sticky="w", pady=(0, 5)
         )
         self.repo_combo = ttk.Combobox(
             frame,
@@ -121,16 +274,21 @@ class RepoDumperApp:
             values=self._recent_repositories,
             state="normal",
             height=8,
+            style="Path.TCombobox",
         )
-        self.repo_combo.grid(
-            row=1, column=0, sticky="ew", padx=(0, 10)
-        )
-        ttk.Button(frame, text="Browse", command=self._browse_repo).grid(
-            row=1, column=1
+        self.repo_combo.grid(row=3, column=0, sticky="ew", padx=(0, 12))
+        ttk.Button(
+            frame,
+            text="Browse",
+            style="Secondary.TButton",
+            command=self._browse_repo,
+        ).grid(
+            row=3,
+            column=1,
         )
 
-        ttk.Label(frame, text="Output File", style="Text.TLabel").grid(
-            row=2, column=0, sticky="w", pady=(12, 0)
+        ttk.Label(frame, text="OUTPUT FILE", style="Field.TLabel").grid(
+            row=4, column=0, sticky="w", pady=(11, 5)
         )
         self.output_combo = ttk.Combobox(
             frame,
@@ -138,33 +296,50 @@ class RepoDumperApp:
             values=self._recent_outputs,
             state="normal",
             height=8,
+            style="Path.TCombobox",
         )
-        self.output_combo.grid(
-            row=3, column=0, sticky="ew", padx=(0, 10)
-        )
-        ttk.Button(frame, text="Save As", command=self._browse_output).grid(
-            row=3, column=1
+        self.output_combo.grid(row=5, column=0, sticky="ew", padx=(0, 12))
+        ttk.Button(
+            frame,
+            text="Save As",
+            style="Secondary.TButton",
+            command=self._browse_output,
+        ).grid(
+            row=5,
+            column=1,
         )
         frame.columnconfigure(0, weight=1)
 
     def _build_action_section(self, parent: ttk.Frame) -> None:
-        frame = ttk.Frame(parent, style="Card.TFrame")
-        frame.pack(fill="x", pady=25)
-
+        frame = ttk.Frame(parent, style="Card.TFrame", padding=(18, 14))
+        frame.pack(fill="x", pady=(14, 0))
+        action_row = ttk.Frame(frame, style="Card.TFrame")
+        action_row.pack(fill="x")
+        copy = ttk.Frame(action_row, style="Card.TFrame")
+        copy.pack(side="left", fill="x", expand=True)
+        ttk.Label(copy, text="Ready to export", style="Section.TLabel").pack(
+            anchor="w"
+        )
+        ttk.Label(
+            copy,
+            text="Scanning runs in the background. You can cancel at any time.",
+            style="Helper.TLabel",
+        ).pack(anchor="w", pady=(4, 0))
         self.generate_btn = ttk.Button(
-            frame,
+            action_row,
             text="Generate Repository Dump",
             style="Primary.TButton",
             command=self._start,
         )
-        self.generate_btn.pack(fill="x")
+        self.generate_btn.pack(side="right", padx=(12, 0))
         self.cancel_btn = ttk.Button(
-            frame,
+            action_row,
             text="Cancel",
+            style="Secondary.TButton",
             command=self._cancel,
             state="disabled",
         )
-        self.cancel_btn.pack(fill="x", pady=(8, 0))
+        self.cancel_btn.pack(side="right")
 
         self.progress_bar = ttk.Progressbar(
             frame,
@@ -172,14 +347,20 @@ class RepoDumperApp:
             maximum=100,
             mode="indeterminate",
         )
-        self.progress_bar.pack(fill="x", pady=10)
+        self.progress_bar.pack(fill="x", pady=(14, 8))
+        self._build_status_bar(frame)
 
     def _build_status_bar(self, parent: ttk.Frame) -> None:
         ttk.Label(
             parent,
             textvariable=self.status,
-            style="Text.TLabel",
-        ).pack(anchor="w", pady=(10, 0))
+            style="Status.TLabel",
+        ).pack(anchor="w")
+        ttk.Label(
+            parent,
+            text="Before sharing a dump, review it for sensitive information.",
+            style="Privacy.TLabel",
+        ).pack(anchor="w", pady=(8, 0))
 
     def _browse_repo(self) -> None:
         path = filedialog.askdirectory()
