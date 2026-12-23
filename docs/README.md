@@ -10,6 +10,9 @@ Start with the guide that fits what you need:
    bundled Inno Setup bootstrapper, and release checks.
 4. [Technical documentation](TECHNICAL.md) — architecture, module boundaries,
    naming conventions, data flow, persistence, output safety, and tests.
+5. [Windows installer signing task](tasks/01_signing_windows_installer.md) — the
+   certificate requirements and implementation plan for resolving the UAC publisher
+   warning.
 
 The repository overview, installation instructions, and screenshots are in the
 [top-level README](../README.md).
