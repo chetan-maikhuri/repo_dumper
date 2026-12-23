@@ -1,3 +1,4 @@
+import ctypes
 import logging
 import os
 import queue
@@ -5,6 +6,7 @@ import sys
 import threading
 import time
 import tkinter as tk
+from collections.abc import Callable
 from concurrent.futures import CancelledError
 from tkinter import filedialog, messagebox, ttk
 
@@ -13,6 +15,21 @@ from core.writer import write_output_file
 from utils.recent_paths import RecentPathsStore
 
 logger = logging.getLogger(__name__)
+
+_GWL_STYLE = -16
+_WS_CAPTION = 0x00C00000
+_WS_THICKFRAME = 0x00040000
+_WS_MINIMIZEBOX = 0x00020000
+_WS_MAXIMIZEBOX = 0x00010000
+_WS_SYSMENU = 0x00080000
+_SWP_FRAME_CHANGED = 0x0020
+_SWP_NO_ACTIVATE = 0x0010
+_SWP_NO_MOVE = 0x0002
+_SWP_NO_SIZE = 0x0001
+_SWP_NO_Z_ORDER = 0x0004
+_WM_NCLBUTTONDOWN = 0x00A1
+_HTCAPTION = 2
+_GA_ROOT = 2
 
 PALETTE = {
     "background": "#0b1220",
@@ -38,6 +55,7 @@ class RepoDumperApp:
         self._cancel_event = None
         self._worker = None
         self._logo_image = None
+        self._title_icon = None
         self._recent_paths = RecentPathsStore()
         self._history_load_failed = False
         try:
@@ -54,6 +72,8 @@ class RepoDumperApp:
         self._init_vars()
         self._configure_style()
         self._build_layout()
+        if sys.platform == "win32":
+            self.root.after_idle(self._configure_windows_chrome)
         if self._history_load_failed:
             self.status.set("Recent paths unavailable; enter or browse for paths")
 
@@ -97,6 +117,7 @@ class RepoDumperApp:
             font=("Segoe UI", 10),
         )
         style.configure("App.TFrame", background=PALETTE["background"])
+        style.configure("TitleBar.TFrame", background=PALETTE["surface"])
         style.configure("CardContent.TFrame", background=PALETTE["surface"])
         style.configure(
             "Card.TFrame",
@@ -108,6 +129,11 @@ class RepoDumperApp:
         style.configure(
             "Logo.TLabel",
             background=PALETTE["background"],
+            padding=0,
+        )
+        style.configure(
+            "TitleBarLogo.TLabel",
+            background=PALETTE["surface"],
             padding=0,
         )
         style.configure(
@@ -226,6 +252,9 @@ class RepoDumperApp:
 
     def _build_layout(self) -> None:
         self.root.configure(bg=PALETTE["background"])
+        if sys.platform == "win32":
+            self._build_title_bar()
+
         container = ttk.Frame(
             self.root,
             style="App.TFrame",
@@ -235,15 +264,16 @@ class RepoDumperApp:
 
         header = ttk.Frame(container, style="App.TFrame")
         header.pack(fill="x", pady=(0, 18))
-        logo_widget = ttk.Label(
-            header,
-            image=self._logo_image,
-            style="Logo.TLabel",
-        )
-        logo_widget.pack(
-            side="left",
-            padx=(0, 16),
-        )
+        if self._logo_image is not None:
+            logo_widget = ttk.Label(
+                header,
+                image=self._logo_image,
+                style="Logo.TLabel",
+            )
+            logo_widget.pack(
+                side="left",
+                padx=(0, 16),
+            )
         heading = ttk.Frame(header, style="App.TFrame")
         heading.pack(side="left", fill="x", expand=True)
         ttk.Label(
@@ -264,6 +294,240 @@ class RepoDumperApp:
 
         self._build_path_section(container)
         self._build_action_section(container)
+
+    def _build_title_bar(self) -> None:
+        title_bar = ttk.Frame(
+            self.root,
+            style="TitleBar.TFrame",
+            padding=(10, 0, 0, 0),
+        )
+        self.root.bind("<Configure>", self._on_window_configure, add="+")
+        title_bar.pack(fill="x")
+        title_bar.pack_propagate(False)
+        title_bar.configure(height=38)
+        self._title_bar = title_bar
+
+        if self._logo_image is not None:
+            self._title_icon = self._logo_image.subsample(2, 2)
+            icon = ttk.Label(
+                title_bar,
+                image=self._title_icon,
+                style="TitleBarLogo.TLabel",
+            )
+            icon.pack(side="left", padx=(0, 8))
+            self._bind_title_bar_drag(icon)
+
+        title = ttk.Label(
+            title_bar,
+            text="Repo Dumper",
+            background=PALETTE["surface"],
+            foreground=PALETTE["text"],
+            font=("Segoe UI", 9, "bold"),
+        )
+        title.pack(side="left", fill="y")
+        self._bind_title_bar_drag(title)
+        self._bind_title_bar_drag(title_bar)
+
+        controls = ttk.Frame(title_bar, style="TitleBar.TFrame")
+        controls.pack(side="right", fill="y")
+        self.minimize_button = self._create_window_control(
+            controls,
+            text="—",
+            command=self._minimize_window,
+            label="Minimize",
+        )
+        self.maximize_button = self._create_window_control(
+            controls,
+            text="□",
+            command=self._toggle_maximize,
+            label="Maximize",
+        )
+        self.close_button = self._create_window_control(
+            controls,
+            text="×",
+            command=self.root.destroy,
+            label="Close",
+            close=True,
+        )
+
+        self._title_separator = tk.Frame(
+            self.root,
+            background=PALETTE["border"],
+            height=1,
+        )
+        self._title_separator.pack(fill="x")
+
+    @staticmethod
+    def _create_window_control(
+        parent: ttk.Frame,
+        *,
+        text: str,
+        command: Callable[[], None],
+        label: str,
+        close: bool = False,
+    ) -> tk.Button:
+        background = PALETTE["surface"]
+        hover_background = "#c42b1c" if close else PALETTE["border"]
+        foreground = PALETTE["text"] if close else PALETTE["muted"]
+        button = tk.Button(
+            parent,
+            name=label.lower(),
+            text=text,
+            command=command,
+            background=background,
+            foreground=foreground,
+            activebackground=hover_background,
+            activeforeground=PALETTE["text"],
+            relief="flat",
+            borderwidth=0,
+            highlightthickness=0,
+            font=("Segoe UI Symbol", 11),
+            width=5,
+            takefocus=False,
+            cursor="hand2",
+        )
+        button.pack(side="left", fill="y")
+        button.bind(
+            "<Enter>",
+            lambda event: event.widget.configure(background=hover_background),
+        )
+        button.bind(
+            "<Leave>",
+            lambda event: event.widget.configure(background=background),
+        )
+        return button
+
+    def _bind_title_bar_drag(self, widget: tk.Widget) -> None:
+        widget.bind("<ButtonPress-1>", self._start_title_bar_drag)
+
+    def _windows_top_level_handle(self, widget: tk.Misc) -> int:
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        get_ancestor = user32.GetAncestor
+        get_ancestor.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+        get_ancestor.restype = ctypes.c_void_p
+        window = get_ancestor(widget.winfo_id(), _GA_ROOT)
+        if not window:
+            error_code = ctypes.get_last_error()
+            if error_code:
+                raise ctypes.WinError(error_code)
+            raise OSError("Could not identify the top-level Repo Dumper window")
+        return window
+
+    def _start_title_bar_drag(self, event: tk.Event) -> None:
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.ReleaseCapture()
+        send_message = user32.SendMessageW
+        send_message.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_uint,
+            ctypes.c_size_t,
+            ctypes.c_ssize_t,
+        ]
+        send_message.restype = ctypes.c_ssize_t
+        screen_coordinates = (
+            (event.y_root & 0xFFFF) << 16
+        ) | (event.x_root & 0xFFFF)
+        send_message(
+            self._windows_top_level_handle(event.widget),
+            _WM_NCLBUTTONDOWN,
+            _HTCAPTION,
+            screen_coordinates,
+        )
+
+    def _configure_windows_chrome(self) -> None:
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        get_window_long = user32.GetWindowLongW
+        get_window_long.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        get_window_long.restype = ctypes.c_long
+        set_window_long = user32.SetWindowLongW
+        set_window_long.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_int,
+            ctypes.c_long,
+        ]
+        set_window_long.restype = ctypes.c_long
+        set_window_pos = user32.SetWindowPos
+        set_window_pos.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_uint,
+        ]
+        set_window_pos.restype = ctypes.c_bool
+
+        try:
+            window = self._windows_top_level_handle(self.root)
+        except OSError as error:
+            logger.warning("Could not identify the application window: %s", error)
+            self._hide_custom_title_bar()
+            return
+
+        ctypes.set_last_error(0)
+        window_style = get_window_long(window, _GWL_STYLE)
+        if window_style == 0 and ctypes.get_last_error():
+            error = ctypes.WinError(ctypes.get_last_error())
+            logger.warning("Could not read the native window style: %s", error)
+            self._hide_custom_title_bar()
+            return
+
+        window_style = (
+            window_style & ~_WS_CAPTION
+        ) | _WS_THICKFRAME | _WS_MINIMIZEBOX | _WS_MAXIMIZEBOX | _WS_SYSMENU
+        ctypes.set_last_error(0)
+        previous_style = set_window_long(window, _GWL_STYLE, window_style)
+        if previous_style == 0 and ctypes.get_last_error():
+            error = ctypes.WinError(ctypes.get_last_error())
+            logger.warning("Could not remove the native window caption: %s", error)
+            self._hide_custom_title_bar()
+            return
+
+        if not set_window_pos(
+            window,
+            None,
+            0,
+            0,
+            0,
+            0,
+            _SWP_NO_SIZE
+            | _SWP_NO_MOVE
+            | _SWP_NO_Z_ORDER
+            | _SWP_NO_ACTIVATE
+            | _SWP_FRAME_CHANGED,
+        ):
+            error = ctypes.WinError(ctypes.get_last_error())
+            logger.warning("Could not apply the custom window frame: %s", error)
+            return
+
+        self._update_maximize_button()
+
+    def _hide_custom_title_bar(self) -> None:
+        self._title_bar.pack_forget()
+        self._title_separator.pack_forget()
+
+    def _minimize_window(self) -> None:
+        self.root.iconify()
+
+    def _toggle_maximize(self) -> None:
+        if self.root.state() == "zoomed":
+            self.root.state("normal")
+        else:
+            self.root.state("zoomed")
+        self._update_maximize_button()
+
+    def _on_window_configure(self, event: tk.Event) -> None:
+        if event.widget is self.root:
+            self._update_maximize_button()
+
+    def _update_maximize_button(self) -> None:
+        if not hasattr(self, "maximize_button"):
+            return
+        maximized = self.root.state() == "zoomed"
+        self.maximize_button.configure(
+            text="❐" if maximized else "□",
+        )
 
     def _build_path_section(self, parent: ttk.Frame) -> None:
         frame = ttk.Frame(parent, style="Card.TFrame", padding=(18, 14))

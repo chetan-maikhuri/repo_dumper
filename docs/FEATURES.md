@@ -48,6 +48,15 @@ To clear the history, close the app and delete that file. If history cannot be r
 the app logs a warning and remains usable with manually entered or browsed paths. If
 it cannot be saved, it warns the user and continues the export.
 
+## Window controls
+
+On Windows, Repo Dumper uses a compact branded title bar instead of the standard
+system caption. Drag the title area to move the window, or double-click it to
+maximize or restore. The controls on the right minimize, maximize/restore, and close
+the app. Window resizing and normal taskbar behavior are retained.
+
+On other platforms, the native title bar remains in use.
+
 ## What goes into a dump
 
 ### Repository structure
