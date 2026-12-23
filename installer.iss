@@ -14,6 +14,7 @@ DisableProgramGroupPage=yes
 OutputDir=installer
 OutputBaseFilename=RepoDumper_Setup
 SetupIconFile=assets\repo_dumper.ico
+LicenseFile=LICENSE
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
@@ -27,6 +28,7 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription
 
 [Files]
 Source: "dist\RepoDumper.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\RepoDumper"; Filename: "{app}\RepoDumper.exe"
