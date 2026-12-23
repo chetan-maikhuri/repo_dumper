@@ -164,6 +164,9 @@ reported in logs/UI while keeping manual path entry available.
 - Python 3.9 or newer.
 - `pathspec` is the only third-party runtime dependency.
 - Tkinter and `unittest` come from the Python standard library.
+- [`assets/repo_dumper.svg`](../assets/repo_dumper.svg) is the vector logo source;
+  its PNG is used in the header and its ICO is used for Windows window/taskbar and
+  installer branding. The app sets its Windows AppUserModelID before creating Tk.
 - Windows installer configuration is in [`installer.iss`](../installer.iss); it expects
   a built `dist\RepoDumper.exe` and includes the MIT license.
 

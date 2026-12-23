@@ -95,7 +95,9 @@ repo_dumper/
 │   └── recent_paths.py        # Device-local recent path history
 ├── tests/                     # Core and recent-path tests
 ├── assets/
-│   └── repo_dumper.ico
+│   ├── repo_dumper.ico        # Windows window/taskbar and installer icon
+│   ├── repo_dumper.png        # In-app logo
+│   └── repo_dumper.svg        # Editable vector logo source
 ├── docs/                      # User guides, commands, and technical documentation
 ├── requirements.txt
 ├── LICENSE

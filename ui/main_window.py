@@ -37,6 +37,7 @@ class RepoDumperApp:
         self._messages = queue.Queue()
         self._cancel_event = None
         self._worker = None
+        self._logo_image = None
         self._recent_paths = RecentPathsStore()
         self._history_load_failed = False
         try:
@@ -71,6 +72,15 @@ class RepoDumperApp:
         except (OSError, tk.TclError) as error:
             logger.warning("Could not load application icon %s: %s", icon_path, error)
 
+        logo_path = self.resource_path(os.path.join("assets", "repo_dumper.png"))
+        try:
+            logo = tk.PhotoImage(master=self.root, file=logo_path)
+            scale = max(1, logo.width() // 64)
+            self._logo_image = logo.subsample(scale, scale) if scale > 1 else logo
+            self.root.iconphoto(True, self._logo_image)
+        except (OSError, tk.TclError) as error:
+            logger.warning("Could not load application logo %s: %s", logo_path, error)
+
     def _init_vars(self) -> None:
         self.repo_path = tk.StringVar()
         self.output_path = tk.StringVar()
@@ -95,11 +105,9 @@ class RepoDumperApp:
             borderwidth=1,
         )
         style.configure(
-            "BrandMark.TLabel",
-            background=PALETTE["accent"],
-            foreground=PALETTE["accent_text"],
-            font=("Segoe UI", 14, "bold"),
-            padding=(13, 10),
+            "Logo.TLabel",
+            background=PALETTE["background"],
+            padding=0,
         )
         style.configure(
             "Eyebrow.TLabel",
@@ -226,7 +234,12 @@ class RepoDumperApp:
 
         header = ttk.Frame(container, style="App.TFrame")
         header.pack(fill="x", pady=(0, 18))
-        ttk.Label(header, text="RD", style="BrandMark.TLabel").pack(
+        logo_widget = ttk.Label(
+            header,
+            image=self._logo_image,
+            style="Logo.TLabel",
+        )
+        logo_widget.pack(
             side="left",
             padx=(0, 16),
         )
