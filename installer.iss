@@ -1,6 +1,6 @@
 #define MyAppName "RepoDumper"
 #define MyAppVersion "1.2.1"
-#define MyAppPublisher "Chetan M"
+#define MyAppPublisher "Chetan Maikhuri"
 #define MyAppExeName "RepoDumper.exe"
 
 [Setup]

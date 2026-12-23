@@ -139,8 +139,13 @@ Before sharing the installer:
 5. Upload `installer\RepoDumper_Setup.exe` to the release manually. The `dist` and
    `installer` output directories are ignored by Git and should not be committed.
 
-The installer is not code-signed by this build process. Windows may show a publisher
-or reputation warning when users download and run it.
+`AppPublisher` in `installer.iss` sets the publisher metadata displayed in Windows'
+installed-app listing. It does not sign the installer. This build does not use a
+Repo Dumper code-signing certificate, so Windows may still show “Unknown publisher”
+in the UAC prompt or a reputation warning when users download and run it. Showing a
+verified publisher in that prompt requires signing the installer with a trusted
+Authenticode code-signing certificate issued to the publisher; changing this text
+alone cannot do that.
 
 ## User data and uninstall
 
