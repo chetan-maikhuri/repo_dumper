@@ -11,11 +11,16 @@ For end-user steps and feature behavior, see the [feature guide](FEATURES.md).
 flowchart LR
     Entry[app.py] --> UI[RepoDumperApp<br/>ui/main_window.py]
     UI --> History[RecentPathsStore<br/>utils/recent_paths.py]
+    UI --> Theme[ttk theme<br/>ui/theme.py]
+    UI --> TitleBar[Custom title bar<br/>ui/title_bar.py]
+    UI --> Chrome[Windows chrome<br/>ui/window_chrome.py]
     UI --> Worker[Background worker]
     Worker --> Scanner[scan_repository<br/>core/scanner.py]
+    Scanner --> Models[Scan data contracts<br/>core/models.py]
     Scanner --> Ignore[pathspec GitIgnoreSpec]
     Scanner --> FileUtils[utils/file_utils.py]
     Worker --> Writer[write_output_file<br/>core/writer.py]
+    Writer --> Models
     Worker --> Events[Thread-safe message queue]
     Events --> UI
 ```
@@ -25,9 +30,13 @@ flowchart LR
 | Component | Responsibility |
 | --- | --- |
 | [`app.py`](../app.py) | Creates the Tk root window and starts the event loop. |
-| [`ui/main_window.py`](../ui/main_window.py) | Owns widgets, validates inputs, launches work, and handles queued progress/results on the Tk thread. |
+| [`ui/main_window.py`](../ui/main_window.py) | Composes the desktop UI, validates inputs, launches work, and handles worker messages on the Tk thread. |
+| [`ui/theme.py`](../ui/theme.py) | Defines the shared color palette and reusable `ttk` styles. |
+| [`ui/title_bar.py`](../ui/title_bar.py) | Owns the reusable custom title-bar widget and its window-control callbacks. |
+| [`ui/window_chrome.py`](../ui/window_chrome.py) | Isolates Windows-only frame styling, native caption dragging, and failure handling. |
 | [`core/scanner.py`](../core/scanner.py) | Traverses the repository, applies ignore rules, checks files, and returns structure, content, and counters. |
 | [`core/writer.py`](../core/writer.py) | Formats the dump and atomically installs the completed output file. |
+| [`core/models.py`](../core/models.py) | Defines the shared typed content-entry and scan-statistics contracts. |
 | [`utils/file_utils.py`](../utils/file_utils.py) | Provides file size, extension, and byte-sample checks. |
 | [`utils/recent_paths.py`](../utils/recent_paths.py) | Loads and saves bounded recent repository/output path lists locally. |
 
@@ -35,17 +44,35 @@ The GUI, scanner, writer, and history store have separate responsibilities. The 
 does not depend on Tkinter, and the writer does not own UI state. This keeps the core
 behavior testable independently of the desktop window.
 
+## Project layout and coding conventions
+
+- `core/` contains reusable, UI-independent scan and output behavior plus shared
+  data contracts.
+- `utils/` contains small reusable helpers for filesystem checks and local history.
+- `ui/` contains Tk widgets, styling, and platform-specific window integration.
+- `tests/` mirrors the production module names with `test_<module>.py` files.
+- Dependencies flow inward: `ui/` may use `core/` and `utils/`; `core/` must not
+  import `ui/`.
+
+Use `snake_case` for modules, functions, methods, and variables; `PascalCase` for
+classes and type aliases; and `UPPER_SNAKE_CASE` for constants. Prefix implementation
+details that are not public API with `_`. Use descriptive names at module boundaries
+and type shared data shapes in `core/models.py`. Keep UI callbacks on Tk's thread and
+move reusable work into `core/` or `utils/`. `.editorconfig` records the shared
+indentation, encoding, and whitespace defaults.
+
 ## Windows window chrome
 
-On Windows, the UI replaces the native caption with a custom title bar. It uses
+On Windows, `ui/main_window.py` builds the custom title bar and
+`ui/window_chrome.py` removes the native caption. It uses
 `GetWindowLongW`/`SetWindowLongW` to remove `WS_CAPTION` while retaining the
 resizable frame, system menu, and minimize/maximize styles. `SetWindowPos` applies
-the updated frame. Title-bar dragging sends `WM_NCLBUTTONDOWN` with `HTCAPTION` to
-use Windows' native move/snap loop after the Tk callback returns. Posting the
-message avoids synchronously entering the native move loop from a Python callback.
-Minimize and maximize/restore use Tk's window-state methods. If the style update
-fails, the custom bar is hidden and the native title bar remains available. Other
-platforms keep their native title bars.
+the updated frame. Title-bar dragging posts `WM_NCLBUTTONDOWN` with
+`HTCAPTION` to use Windows' native move/snap loop after the Tk callback returns.
+Posting the message avoids synchronously entering the native move loop from a Python
+callback. Minimize and maximize/restore use Tk's window-state methods. If the style
+update fails, the custom bar is hidden and the native title bar remains available.
+Other platforms keep their native title bars.
 
 ## Export sequence
 
@@ -95,9 +122,10 @@ cancel_event=None, exclude_paths=())` in [`core/scanner.py`](../core/scanner.py)
 It returns:
 
 - `structure`: rendered tree lines.
-- `contents`: dictionaries containing `path` (repository-relative, slash-separated)
-  and `content` (text or an explicit skip marker).
-- `stats`: integer counts for total/dumped/skipped files, skip reasons, and folders.
+- `contents`: `FileContent` entries containing `path` (repository-relative,
+  slash-separated) and `content` (text or an explicit skip marker).
+- `stats`: `ScanStatistics`, with counts for total/dumped/skipped files, skip reasons,
+  and folders.
 
 ### Traversal and ignore rules
 

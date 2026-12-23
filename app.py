@@ -33,8 +33,8 @@ def configure_windows_app_identity() -> None:
 def main() -> None:
     configure_windows_app_identity()
     root = tk.Tk()
-    RepoDumperApp(root)
-    root.mainloop()
+    application = RepoDumperApp(root)
+    application.root.mainloop()
 
 
 if __name__ == "__main__":

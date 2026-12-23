@@ -2,8 +2,11 @@ import logging
 import os
 import tempfile
 import threading
+from collections.abc import Sequence
 from concurrent.futures import CancelledError
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Optional
+
+from core.models import FileContent, ScanStatistics
 
 logger = logging.getLogger(__name__)
 
@@ -12,9 +15,9 @@ WriteProgressCallback = Callable[[int, int], None]
 
 def write_output_file(
     output: str,
-    structure: List[str],
-    contents: List[Dict[str, str]],
-    stats: Dict[str, int],
+    structure: Sequence[str],
+    contents: Sequence[FileContent],
+    stats: ScanStatistics,
     progress_callback: Optional[WriteProgressCallback] = None,
     cancel_event: Optional[threading.Event] = None,
 ) -> None:
@@ -48,12 +51,12 @@ def write_output_file(
             output_file.write("FILE CONTENTS\n")
             output_file.write("=" * 80 + "\n")
 
-            for index, item in enumerate(contents, start=1):
+            for index, file_content in enumerate(contents, start=1):
                 check_cancelled()
                 output_file.write("\n" + "-" * 80 + "\n")
-                output_file.write(f"FILE: {item['path']}\n")
+                output_file.write(f"FILE: {file_content['path']}\n")
                 output_file.write("-" * 80 + "\n")
-                output_file.write(item["content"] + "\n")
+                output_file.write(file_content["content"] + "\n")
                 if progress_callback is not None:
                     progress_callback(index, total_files)
 

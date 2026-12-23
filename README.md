@@ -85,11 +85,15 @@ Large Language Models (LLMs) and offline reviewers work best when they receive:
 repo_dumper/
 │
 ├── app.py                     # Application entry point
-├── ui/
-│   └── main_window.py         # GUI layer
 ├── core/
+│   ├── models.py              # Shared scan result types
 │   ├── scanner.py             # Repository traversal & ignore logic
-│   └── writer.py              # Output formatting
+│   └── writer.py              # Atomic output formatting
+├── ui/
+│   ├── main_window.py         # GUI composition and workflow
+│   ├── theme.py               # Colors and ttk styles
+│   ├── title_bar.py           # Reusable custom title-bar widget
+│   └── window_chrome.py       # Windows frame and title-bar behavior
 ├── utils/
 │   ├── file_utils.py          # Binary & size detection helpers
 │   └── recent_paths.py        # Device-local recent path history
@@ -99,6 +103,7 @@ repo_dumper/
 │   ├── repo_dumper.png        # In-app logo
 │   └── repo_dumper.svg        # Editable vector logo source
 ├── docs/                      # User guides, commands, and technical documentation
+├── .editorconfig               # Shared whitespace and indentation rules
 ├── requirements.txt
 ├── LICENSE
 └── README.md
@@ -111,7 +116,7 @@ repo_dumper/
 - [Command reference](docs/COMMANDS.md) — commands for setup, running, testing, and
   optional Windows packaging.
 - [Technical documentation](docs/TECHNICAL.md) — architecture, threading, scanner
-  behavior, output writing, local history, and test coverage.
+  behavior, output writing, local history, module boundaries, and coding conventions.
 - [Documentation index](docs/README.md)
 
 ---

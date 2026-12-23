@@ -1,10 +1,11 @@
 import os
 import threading
 from concurrent.futures import CancelledError
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
 
 import pathspec
 
+from core.models import FileContent, ScanStatistics
 from utils.file_utils import (
     MAX_TEXT_FILE_SIZE,
     is_binary_file,
@@ -72,7 +73,7 @@ def scan_repository(
     progress_callback: Optional[ProgressCallback] = None,
     cancel_event: Optional[threading.Event] = None,
     exclude_paths: Tuple[str, ...] = (),
-) -> Tuple[List[str], List[Dict[str, str]], Dict[str, int]]:
+) -> Tuple[List[str], List[FileContent], ScanStatistics]:
     """Collect a repository tree and readable file contents.
 
     Symlinks are intentionally skipped. Files larger than
@@ -82,9 +83,9 @@ def scan_repository(
     if not os.path.isdir(repo_root):
         raise NotADirectoryError(repo_root)
 
-    structure = []
-    contents = []
-    stats = {
+    structure: List[str] = []
+    contents: List[FileContent] = []
+    stats: ScanStatistics = {
         "files_total": 0,
         "files_dumped": 0,
         "files_skipped": 0,

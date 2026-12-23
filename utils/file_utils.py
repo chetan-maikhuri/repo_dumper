@@ -27,8 +27,8 @@ def is_large_file(path: str) -> bool:
 
 
 def looks_binary_by_content(path: str) -> bool:
-    with open(path, "rb") as f:
-        sample = f.read(1024)
+    with open(path, "rb") as source_file:
+        sample = source_file.read(1024)
 
     byte_order_marks = (
         b"\xff\xfe",

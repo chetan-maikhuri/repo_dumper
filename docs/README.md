@@ -6,8 +6,8 @@ Start with the guide that fits what you need:
    includes, excludes, and writes.
 2. [Command reference](COMMANDS.md) — Windows PowerShell commands for setup, launching,
    tests, and optional packaging.
-3. [Technical documentation](TECHNICAL.md) — architecture, data flow, persistence,
-   ignore matching, cancellation, output safety, and tests.
+3. [Technical documentation](TECHNICAL.md) — architecture, module boundaries,
+   naming conventions, data flow, persistence, output safety, and tests.
 
 The repository overview, installation instructions, and screenshots are in the
 [top-level README](../README.md).
