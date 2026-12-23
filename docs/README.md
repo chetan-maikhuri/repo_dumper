@@ -4,7 +4,9 @@ Start with the guide that fits what you need:
 
 1. [Feature guide](FEATURES.md) — how to use the desktop app and what each feature
    includes, excludes, and writes.
-2. [Technical documentation](TECHNICAL.md) — architecture, data flow, persistence,
+2. [Command reference](COMMANDS.md) — Windows PowerShell commands for setup, launching,
+   tests, and optional packaging.
+3. [Technical documentation](TECHNICAL.md) — architecture, data flow, persistence,
    ignore matching, cancellation, output safety, and tests.
 
 The repository overview, installation instructions, and screenshots are in the

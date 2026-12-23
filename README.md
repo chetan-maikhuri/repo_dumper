@@ -96,7 +96,7 @@ repo_dumper/
 ├── tests/                     # Core and recent-path tests
 ├── assets/
 │   └── repo_dumper.ico
-├── docs/                      # Feature and technical documentation
+├── docs/                      # User guides, commands, and technical documentation
 ├── requirements.txt
 ├── LICENSE
 └── README.md
@@ -106,6 +106,8 @@ repo_dumper/
 
 - [Feature guide](docs/FEATURES.md) — user workflow, recent paths, filtering, progress,
   output format, and sharing guidance.
+- [Command reference](docs/COMMANDS.md) — commands for setup, running, testing, and
+  optional Windows packaging.
 - [Technical documentation](docs/TECHNICAL.md) — architecture, threading, scanner
   behavior, output writing, local history, and test coverage.
 - [Documentation index](docs/README.md)
@@ -127,6 +129,9 @@ pip install -r requirements.txt
 
 > Only one external dependency: **pathspec**
 > Python 3.9 or newer is required.
+
+For complete Windows PowerShell setup and build commands, see the
+[command reference](docs/COMMANDS.md).
 
 ---
 
