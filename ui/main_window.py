@@ -97,6 +97,7 @@ class RepoDumperApp:
             font=("Segoe UI", 10),
         )
         style.configure("App.TFrame", background=PALETTE["background"])
+        style.configure("CardContent.TFrame", background=PALETTE["surface"])
         style.configure(
             "Card.TFrame",
             background=PALETTE["surface"],
@@ -326,10 +327,11 @@ class RepoDumperApp:
     def _build_action_section(self, parent: ttk.Frame) -> None:
         frame = ttk.Frame(parent, style="Card.TFrame", padding=(18, 14))
         frame.pack(fill="x", pady=(14, 0))
-        action_row = ttk.Frame(frame, style="Card.TFrame")
+        action_row = ttk.Frame(frame, style="CardContent.TFrame")
         action_row.pack(fill="x")
-        copy = ttk.Frame(action_row, style="Card.TFrame")
-        copy.pack(side="left", fill="x", expand=True)
+        action_row.columnconfigure(0, weight=1)
+        copy = ttk.Frame(action_row, style="CardContent.TFrame")
+        copy.grid(row=0, column=0, sticky="ew")
         ttk.Label(copy, text="Ready to export", style="Section.TLabel").pack(
             anchor="w"
         )
@@ -337,22 +339,26 @@ class RepoDumperApp:
             copy,
             text="Scanning runs in the background. You can cancel at any time.",
             style="Helper.TLabel",
+            wraplength=340,
+            justify="left",
         ).pack(anchor="w", pady=(4, 0))
+        actions = ttk.Frame(action_row, style="CardContent.TFrame")
+        actions.grid(row=0, column=1, sticky="e", padx=(16, 0))
         self.generate_btn = ttk.Button(
-            action_row,
+            actions,
             text="Generate Repository Dump",
             style="Primary.TButton",
             command=self._start,
         )
-        self.generate_btn.pack(side="right", padx=(12, 0))
+        self.generate_btn.pack(side="right")
         self.cancel_btn = ttk.Button(
-            action_row,
+            actions,
             text="Cancel",
             style="Secondary.TButton",
             command=self._cancel,
             state="disabled",
         )
-        self.cancel_btn.pack(side="right")
+        self.cancel_btn.pack(side="right", padx=(0, 12))
 
         self.progress_bar = ttk.Progressbar(
             frame,
