@@ -40,8 +40,10 @@ behavior testable independently of the desktop window.
 On Windows, the UI replaces the native caption with a custom title bar. It uses
 `GetWindowLongW`/`SetWindowLongW` to remove `WS_CAPTION` while retaining the
 resizable frame, system menu, and minimize/maximize styles. `SetWindowPos` applies
-the updated frame. Title-bar dragging updates the Tk window geometry directly, while
-minimize and maximize/restore use Tk's window-state methods. If the style update
+the updated frame. Title-bar dragging sends `WM_NCLBUTTONDOWN` with `HTCAPTION` to
+use Windows' native move/snap loop after the Tk callback returns. Posting the
+message avoids synchronously entering the native move loop from a Python callback.
+Minimize and maximize/restore use Tk's window-state methods. If the style update
 fails, the custom bar is hidden and the native title bar remains available. Other
 platforms keep their native title bars.
 
