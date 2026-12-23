@@ -27,8 +27,6 @@ _SWP_NO_ACTIVATE = 0x0010
 _SWP_NO_MOVE = 0x0002
 _SWP_NO_SIZE = 0x0001
 _SWP_NO_Z_ORDER = 0x0004
-_WM_NCLBUTTONDOWN = 0x00A1
-_HTCAPTION = 2
 _GA_ROOT = 2
 
 PALETTE = {
@@ -56,6 +54,8 @@ class RepoDumperApp:
         self._worker = None
         self._logo_image = None
         self._title_icon = None
+        self._drag_offset_x = 0
+        self._drag_offset_y = 0
         self._recent_paths = RecentPathsStore()
         self._history_load_failed = False
         try:
@@ -399,6 +399,25 @@ class RepoDumperApp:
 
     def _bind_title_bar_drag(self, widget: tk.Widget) -> None:
         widget.bind("<ButtonPress-1>", self._start_title_bar_drag)
+        widget.bind("<B1-Motion>", self._drag_title_bar)
+        widget.bind("<Double-Button-1>", self._toggle_maximize_from_title_bar)
+
+    def _start_title_bar_drag(self, event: tk.Event) -> None:
+        if self.root.state() == "zoomed":
+            return
+        self._drag_offset_x = event.x_root - self.root.winfo_x()
+        self._drag_offset_y = event.y_root - self.root.winfo_y()
+
+    def _drag_title_bar(self, event: tk.Event) -> None:
+        if self.root.state() == "zoomed":
+            return
+        x = event.x_root - self._drag_offset_x
+        y = event.y_root - self._drag_offset_y
+        self.root.geometry(f"+{x}+{y}")
+
+    def _toggle_maximize_from_title_bar(self, event: tk.Event) -> None:
+        if event.widget.winfo_toplevel() is self.root:
+            self._toggle_maximize()
 
     def _windows_top_level_handle(self, widget: tk.Misc) -> int:
         user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -412,27 +431,6 @@ class RepoDumperApp:
                 raise ctypes.WinError(error_code)
             raise OSError("Could not identify the top-level Repo Dumper window")
         return window
-
-    def _start_title_bar_drag(self, event: tk.Event) -> None:
-        user32 = ctypes.WinDLL("user32", use_last_error=True)
-        user32.ReleaseCapture()
-        send_message = user32.SendMessageW
-        send_message.argtypes = [
-            ctypes.c_void_p,
-            ctypes.c_uint,
-            ctypes.c_size_t,
-            ctypes.c_ssize_t,
-        ]
-        send_message.restype = ctypes.c_ssize_t
-        screen_coordinates = (
-            (event.y_root & 0xFFFF) << 16
-        ) | (event.x_root & 0xFFFF)
-        send_message(
-            self._windows_top_level_handle(event.widget),
-            _WM_NCLBUTTONDOWN,
-            _HTCAPTION,
-            screen_coordinates,
-        )
 
     def _configure_windows_chrome(self) -> None:
         user32 = ctypes.WinDLL("user32", use_last_error=True)
