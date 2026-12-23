@@ -85,6 +85,7 @@ Large Language Models (LLMs) and offline reviewers work best when they receive:
 repo_dumper/
 │
 ├── app.py                     # Application entry point
+├── build_windows.ps1          # Local one-command Windows installer build
 ├── core/
 │   ├── models.py              # Shared scan result types
 │   ├── scanner.py             # Repository traversal & ignore logic
@@ -102,7 +103,10 @@ repo_dumper/
 │   ├── repo_dumper.ico        # Windows window/taskbar and installer icon
 │   ├── repo_dumper.png        # In-app logo
 │   └── repo_dumper.svg        # Editable vector logo source
+├── tools/
+│   └── innosetup-7.1.1-x64.exe # Bundled Inno Setup bootstrapper
 ├── docs/                      # User guides, commands, and technical documentation
+├── installer.iss              # Inno Setup installer definition
 ├── .editorconfig               # Shared whitespace and indentation rules
 ├── requirements.txt
 ├── LICENSE
@@ -115,6 +119,8 @@ repo_dumper/
   output format, and sharing guidance.
 - [Command reference](docs/COMMANDS.md) — commands for setup, running, testing, and
   optional Windows packaging.
+- [Windows installer guide](docs/WINDOWS_INSTALLER.md) — local steps for building the
+  app executable and installer with the PowerShell build script.
 - [Technical documentation](docs/TECHNICAL.md) — architecture, threading, scanner
   behavior, output writing, local history, module boundaries, and coding conventions.
 - [Documentation index](docs/README.md)

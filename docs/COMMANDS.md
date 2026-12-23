@@ -56,6 +56,24 @@ Compile the application and test modules to check Python syntax:
 ## Build a Windows executable (optional)
 
 PyInstaller is a build-time tool and is not required to run the project from source.
+For the complete local Windows installer workflow and release checks, see the
+[Windows installer guide](WINDOWS_INSTALLER.md).
+
+Build both the packaged application and installable setup executable with the local
+PowerShell script:
+
+```powershell
+.\build_windows.ps1
+```
+
+The script creates `.venv` if needed, installs Python requirements and PyInstaller,
+checks for Inno Setup, and builds both executables. If Inno Setup is not installed,
+it starts the signed installer bundled under `tools\`; complete its setup wizard and
+the build will continue.
+
+The manual commands below are available when you only need to build an individual
+stage.
+
 Install it into the virtual environment:
 
 ```powershell
@@ -76,18 +94,15 @@ dist\RepoDumper.exe
 
 ## Build the Inno Setup installer (optional)
 
-Install Inno Setup 6 and ensure `ISCC.exe` is on `PATH`. Build the executable first,
-then run this from the repository root:
+Build the executable first, then run the Inno Setup compiler from the repository root:
 
 ```powershell
-iscc installer.iss
+& "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe" .\installer.iss
 ```
 
-If `ISCC.exe` is not on `PATH`, call the standard per-machine installation directly:
-
-```powershell
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer.iss
-```
+If Inno Setup is installed elsewhere, use its `ISCC.exe` path. The
+[Windows installer guide](WINDOWS_INSTALLER.md) documents the bundled installer and
+the automatic compiler lookup performed by `build_windows.ps1`.
 
 The installer script expects `dist\RepoDumper.exe`, `assets\repo_dumper.ico`, and
 `LICENSE` to be present. Its output is:
